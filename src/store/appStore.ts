@@ -7,10 +7,15 @@ type AuthUser = {
   email: string
 }
 
+type RegisteredUser = AuthUser & {
+  password: string
+}
+
 interface AppState {
   darkMode: boolean
   language: 'uz' | 'ru' | 'en'
   user: AuthUser | null
+  registeredUsers: RegisteredUser[]
   search: SearchFilters
   selectedFlight: Flight | null
   selectedSeatIds: string[]
@@ -26,7 +31,8 @@ interface AppState {
   setPassengers: (passengers: Passenger[]) => void
   setServices: (services: ServiceOption[]) => void
   addBooking: (booking: Booking) => void
-  login: (user: AuthUser) => void
+  registerUser: (user: RegisteredUser) => boolean
+  login: (email: string, password: string) => boolean
   logout: () => void
   toggleDarkMode: () => void
   clearBooking: () => void
@@ -38,6 +44,7 @@ export const useAppStore = create<AppState>()(
       darkMode: false,
       language: 'uz',
       user: null,
+      registeredUsers: [],
       search: {
         from: 'TAS',
         to: 'DXB',
@@ -68,7 +75,25 @@ export const useAppStore = create<AppState>()(
       setPassengers: (passengers) => set({ passengers }),
       setServices: (services) => set({ services }),
       addBooking: (booking) => set((state) => ({ bookings: [booking, ...state.bookings] })),
-      login: (user) => set({ user }),
+      registerUser: (user) => {
+        const exists = useAppStore.getState().registeredUsers.some(
+          (registered) => registered.email.toLowerCase() === user.email.toLowerCase(),
+        )
+        if (exists) return false
+        set((state) => ({
+          registeredUsers: [...state.registeredUsers, user],
+          user: { name: user.name, email: user.email },
+        }))
+        return true
+      },
+      login: (email, password) => {
+        const registered = useAppStore.getState().registeredUsers.find(
+          (user) => user.email.toLowerCase() === email.toLowerCase() && user.password === password,
+        )
+        if (!registered) return false
+        set({ user: { name: registered.name, email: registered.email } })
+        return true
+      },
       logout: () => set({ user: null }),
       toggleDarkMode: () => set((state) => ({ darkMode: !state.darkMode })),
       clearBooking: () => set({ selectedFlight: null, selectedSeatIds: [], selectedSeatsByPassenger: {}, passengers: [], services: [] }),

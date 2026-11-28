@@ -6,6 +6,9 @@ import { Input } from '../components/ui/Input'
 import { Card } from '../components/ui/Card'
 import { BookingStepper } from '../components/booking/BookingStepper'
 import { useTranslation } from '../i18n'
+import { useNavigate, useParams } from 'react-router-dom'
+import { useEffect } from 'react'
+import { useAppStore } from '../store/appStore'
 
 const passengerSchema = z.object({
   firstName: z.string().min(1, 'Ismni kiriting'),
@@ -23,12 +26,32 @@ type PassengerFormValues = z.infer<typeof passengerSchema>
 
 export function PassengerInformation() {
   const t = useTranslation()
+  const navigate = useNavigate()
+  const { bookingId } = useParams()
+  const user = useAppStore((state) => state.user)
+  const setPassengers = useAppStore((state) => state.setPassengers)
+
+  useEffect(() => {
+    if (!user) navigate('/register')
+  }, [navigate, user])
+
   const { register, handleSubmit, formState: { errors } } = useForm<PassengerFormValues>({
     resolver: zodResolver(passengerSchema),
+    defaultValues: {
+      firstName: user?.name.split(' ')[0] ?? '',
+      lastName: user?.name.split(' ').slice(1).join(' ') ?? '',
+      email: user?.email ?? '',
+      nationality: 'uzb',
+    },
   })
 
   const onSubmit = (data: PassengerFormValues) => {
-    console.log('Passenger info saved', data)
+    setPassengers([{
+      id: `passenger-${Date.now()}`,
+      ...data,
+      type: 'adult',
+    }])
+    navigate(`/booking/${bookingId ?? 'new'}/addons`)
   }
 
   return (
